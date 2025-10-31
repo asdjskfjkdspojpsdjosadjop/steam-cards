@@ -1,0 +1,331 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Steam Store — Gift Cards</title>
+  <style>
+    :root{
+      --bg:#171A21;          /* Steam dark background */
+      --panel:#1B2838;       /* Panel blue */
+      --panel-2:#2A475E;     /* Secondary panel */
+      --text:#C7D5E0;        /* Light text */
+      --muted:#8B9EB1;       /* Muted text */
+      --accent:#66C0F4;      /* Link blue */
+      --primary:#5C7E10;     /* Steam-green CTA */
+      --primary-2:#7FA01A;   /* Hover */
+      --outline:#3B5A73;     /* Borders */
+      --danger:#D94141;
+      --radius:16px;
+      --shadow:0 10px 30px rgba(0,0,0,.4);
+    }
+    html,body{
+      margin:0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Oxygen, Ubuntu, Cantarell, "Helvetica Neue", Arial, "Noto Sans", sans-serif;
+      background: radial-gradient(1200px 800px at 50% -200px, #22364a 0%, var(--bg) 60%);
+      color:var(--text);
+      min-height:100vh; display:block;
+    }
+    body{
+      margin:0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Oxygen, Ubuntu, Cantarell, "Helvetica Neue", Arial, "Noto Sans", sans-serif;
+      background: radial-gradient(1200px 800px at 50% -200px, #22364a 0%, var(--bg) 60%);
+      color:var(--text);
+      display:flex; align-items:center; justify-content:center;
+    }
+    .frame{
+      width:100%; height:100vh;
+      background:linear-gradient(180deg, rgba(36,54,72,.9), rgba(23,26,33,.95));
+      border:0; border-radius:0; box-shadow:none;
+      overflow:auto; position:relative;
+    }
+    .header{
+      padding:18px 16px; display:flex; align-items:center; justify-content:center;
+      background:rgba(0,0,0,.25);
+      border-bottom:1px solid var(--outline);
+    }
+    .back{ position:absolute; left:12px; top:14px; display:flex; align-items:center; gap:4px; color:var(--muted); text-decoration:none; padding:8px; border-radius:12px;}
+    .back:hover{ background:rgba(255,255,255,.04); color:var(--text);}    
+    .title{ font-weight:700; letter-spacing:.2px; }
+
+    .balance{ text-align:center; padding:28px 24px 16px;}
+    .balance h2{ margin:0 0 6px; font-weight:600; color:var(--muted); }
+    .amount{ font-size:44px; line-height:1; font-weight:800; text-shadow:0 8px 30px rgba(0,0,0,.5);}    
+    .cta{
+      display:block; margin:18px auto 8px; padding:14px 20px; width:80%;
+      background:linear-gradient(180deg, var(--primary), #48650C);
+      color:#E5F0D1; border:0; border-radius:14px; font-weight:700; letter-spacing:.2px;
+      box-shadow:0 10px 30px rgba(92,126,16,.35), inset 0 1px 0 rgba(255,255,255,.15);
+      cursor:pointer; transition:transform .06s ease, filter .2s ease;  
+    }
+    .cta:hover{ filter:brightness(1.05); }
+    .cta:active{ transform:translateY(1px) scale(.995); }
+    .cta:disabled{ opacity:.7; cursor:not-allowed; }
+
+    .list{ padding:10px 6px 6px;}
+    .row{ display:flex; align-items:center; gap:14px; padding:14px 12px; margin:8px; border-radius:14px; background:linear-gradient(180deg, rgba(27,40,56,.9), rgba(27,40,56,.75)); border:1px solid rgba(102,192,244,.06);}
+    .row .label{ flex:1; font-weight:600; }
+    .row .hint{ color:var(--muted); font-weight:500; }
+    .row .chev{ opacity:.7; }
+    .row:hover{ outline:1px solid rgba(102,192,244,.25); box-shadow:0 0 0 3px rgba(102,192,244,.1) inset; }
+
+    .icon{ width:22px; height:22px; color:#DAE9F6; opacity:.95; }
+
+    /* Success overlay (checkmark) */
+    .overlay{ position:fixed; inset:0; display:grid; place-items:center; pointer-events:none; }
+    .overlay .shade{ position:absolute; inset:0; background:rgba(0,0,0,.55); opacity:0; transition:opacity .25s ease; }
+    .overlay.active .shade{ opacity:1; }
+    .checkwrap{ position:relative; width:140px; height:140px; border-radius:50%; background: radial-gradient(65% 65% at 50% 40%, #4aa3e2 0%, #2a475e 70%); border:1px solid #66C0F4; box-shadow:0 0 40px rgba(102,192,244,.55), 0 10px 40px rgba(0,0,0,.6); transform:scale(.8); opacity:0; transition:transform .25s ease, opacity .25s ease; }
+    .overlay.active .checkwrap{ transform:scale(1); opacity:1; }
+    .checkwrap svg{ position:absolute; inset:0; margin:auto; width:70px; height:70px; filter:drop-shadow(0 4px 10px rgba(0,0,0,.6)); }
+
+    canvas#confetti{ position:fixed; inset:0; pointer-events:none; z-index:40; }
+    .overlay{ z-index:50; }
+      /* Brand header with Steam logo */
+    .brand{ display:flex; flex-direction:column; align-items:center; gap:10px; padding:18px 16px 10px; background:linear-gradient(180deg, var(--panel), #16202d); border-bottom:1px solid var(--outline);}  
+    .brand img{ width:clamp(220px, 40vw, 360px); height:auto; filter:drop-shadow(0 10px 30px rgba(102,192,244,.35)); image-rendering:auto; }
+    .strip{ display:flex; gap:8px; flex-wrap:wrap; justify-content:center; }
+    .chip{ display:flex; align-items:center; gap:8px; padding:6px 10px; border-radius:999px; font-weight:700; letter-spacing:.5px; font-size:12px; color:#E6F2FF; background:linear-gradient(180deg, rgba(42,71,94,.85), rgba(27,40,56,.85)); border:1px solid rgba(102,192,244,.25); box-shadow:inset 0 1px 0 rgba(255,255,255,.08);} 
+    .chip svg{ width:16px; height:16px; color:#CFEAFF; opacity:.95; }
+    /* Top bar with cart */
+    .topbar{ display:flex; align-items:center; justify-content:space-between; padding:14px 16px; background:linear-gradient(180deg, var(--panel), #16202d); border-bottom:1px solid var(--outline); position:sticky; top:0; z-index:10; }
+    .topbar .title{ font-weight:800; letter-spacing:.3px; }
+    .cart-btn{ position:relative; display:inline-flex; align-items:center; gap:8px; padding:10px 12px; border-radius:12px; border:1px solid rgba(102,192,244,.25); background:linear-gradient(180deg, rgba(42,71,94,.65), rgba(27,40,56,.65)); color:#E6F2FF; cursor:pointer; }
+    .cart-btn:hover{ outline:1px solid rgba(102,192,244,.35); }
+    .cart-btn .badge{ position:absolute; top:-8px; right:-8px; background:#66C0F4; color:#0b1622; border-radius:999px; font-weight:800; padding:2px 7px; font-size:12px; min-width:22px; text-align:center; }
+
+    /* Grid of cards */
+    .grid{ display:grid; grid-template-columns:repeat(2, minmax(0,1fr)); gap:14px; padding:18px 16px 32px; }
+    @media (max-width:440px){ .grid{ gap:10px; } }
+    .card{ position:relative; background:linear-gradient(180deg, rgba(27,40,56,.9), rgba(27,40,56,.8)); border:1px solid rgba(102,192,244,.12); border-radius:16px; overflow:hidden; box-shadow:0 10px 30px rgba(0,0,0,.25); }
+    .card .thumb{ width:100%; aspect-ratio: 4/3; object-fit:cover; display:block; }
+    .card .info{ display:flex; align-items:center; justify-content:center; padding:14px; }
+    .card .name{ font-weight:800; letter-spacing:.3px; }
+    .add-btn{ display:inline-flex; align-items:center; justify-content:center; gap:6px; border-radius:999px; border:1px solid rgba(127,160,26,.35); background:linear-gradient(180deg, var(--primary), #48650C); color:#E5F0D1; cursor:pointer; font-weight:800; width:156px; height:56px; } .add-btn .icon{ width:22px; height:22px; }
+    .add-btn:hover{ filter:brightness(1.05); }
+
+    /* Cart panel */
+    .cart-panel{ position:fixed; right:16px; top:70px; width:min(420px, 92vw); max-height:70vh; overflow:auto; background:linear-gradient(180deg, var(--panel), #16202d); border:1px solid var(--outline); border-radius:16px; box-shadow:0 20px 60px rgba(0,0,0,.6); display:none; z-index:30; }
+    .cart-panel.open{ display:block; }
+    .cart-items{ padding:12px; display:flex; flex-direction:column; gap:12px; }
+    .cart-row{ display:flex; align-items:center; gap:12px; background:rgba(27,40,56,.8); border:1px solid rgba(102,192,244,.1); border-radius:12px; padding:8px; }
+    .cart-row img{ width:72px; height:54px; object-fit:cover; border-radius:8px; }
+    .cart-row .t{ font-weight:700; }
+    .checkout{ margin:12px; padding:14px 16px; width:calc(100% - 24px); border:0; border-radius:14px; background:linear-gradient(180deg, var(--primary), #48650C); color:#E5F0D1; font-weight:900; letter-spacing:.3px; cursor:pointer; }
+
+    /* Flying clone */
+    .fly{ position:fixed; pointer-events:none; z-index:35; width:120px; height:auto; border-radius:12px; box-shadow:0 10px 30px rgba(0,0,0,.35); }
+    @media (max-width: 560px){
+      .grid{ grid-template-columns:repeat(2, minmax(0,1fr)); padding:12px; gap:10px; }
+      .card .thumb{ aspect-ratio: 3/2; }
+      .brand img{ width:clamp(220px, 60vw, 420px); }
+      .cart-panel{ right:0; top:0; width:100vw; height:100vh; max-height:none; border-radius:0; }
+      .topbar{ position:sticky; top:0; }
+    }
+    @media (max-width: 380px){
+      .grid{ grid-template-columns:1fr; gap:12px; padding:12px; }
+      .add-btn{ width:164px; height:64px; }
+      .card .thumb{ aspect-ratio: 16/9; }
+    }
+</style>
+</head>
+<body>
+  <canvas id="confetti"></canvas>
+  <div class="overlay" id="overlay" aria-hidden="true">
+    <div class="shade"></div>
+    <div class="checkwrap" role="status" aria-live="polite" aria-label="Withdrawal successful">
+      <!-- Checkmark -->
+      <svg viewBox="0 0 24 24" fill="none">
+        <circle cx="12" cy="12" r="10" stroke="#C7ECFF" stroke-width="2" opacity=".25" />
+        <path d="M6 12.5l4 4 8-9" stroke="#E8F8FF" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" />
+      </svg>
+    </div>
+  </div>
+
+  <main class="frame" role="main">
+    <div class="brand" role="banner">
+      <img src="https://i.ibb.co/5Wzk7VgC/8DRbfb.png" alt="Steam logo" />
+      <div class="strip" aria-hidden="true">
+        <div class="chip">
+          <!-- Controller icon -->
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="10" width="18" height="8" rx="4"/><path d="M7 14h2M8 13v2"/><circle cx="16.5" cy="13.5" r="1"/><circle cx="18.5" cy="15.5" r="1"/></svg>
+          <span>STORE</span>
+        </div>
+        <div class="chip">
+          <!-- Library/books icon -->
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19V6a2 2 0 0 1 2-2h3v15"/><path d="M9 6h9a2 2 0 0 1 2 2v11"/><path d="M4 19h17"/></svg>
+          <span>LIBRARY</span>
+        </div>
+        <div class="chip">
+          <!-- Users icon -->
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H7a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+          <span>COMMUNITY</span>
+        </div>
+      </div>
+    </div>
+    <div class="topbar">
+      <div class="title">Steam Cards</div>
+      <button id="cartBtn" class="cart-btn" aria-expanded="false">
+        <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="10" cy="20" r="1"/><circle cx="18" cy="20" r="1"/><path d="M2 3h3l2.4 12.4a2 2 0 0 0 2 1.6h8.5a2 2 0 0 0 2-1.6L22 7H6"/></svg>
+        <span>Cart</span>
+        <span id="cartCount" class="badge" aria-live="polite">0</span>
+      </button>
+    </div></div>
+
+    <section class="grid" id="grid">
+      <article class="card" data-name="$50">
+        <img class="thumb" src="https://i.ibb.co/KpwQ89CN/50.png" alt="Steam card $50">
+        <div class="info">
+          <button class="add-btn" aria-label="Add to cart"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="10" cy="20" r="1"/><circle cx="18" cy="20" r="1"/><path d="M2 3h3l2.4 12.4a2 2 0 0 0 2 1.6h8.5a2 2 0 0 0 2-1.6L22 7H6"/></svg></button>
+        </div>
+      </article>
+      <article class="card" data-name="$100">
+        <img class="thumb" src="https://i.ibb.co/PZ12prrx/100.png" alt="Steam card $100">
+        <div class="info">
+          <button class="add-btn" aria-label="Add to cart"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="10" cy="20" r="1"/><circle cx="18" cy="20" r="1"/><path d="M2 3h3l2.4 12.4a2 2 0 0 0 2 1.6h8.5a2 2 0 0 0 2-1.6L22 7H6"/></svg></button>
+        </div>
+      </article>
+      <article class="card" data-name="$250">
+        <img class="thumb" src="https://i.ibb.co/Cp7Gzwv8/250.png" alt="Steam card $250">
+        <div class="info">
+          <button class="add-btn" aria-label="Add to cart"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="10" cy="20" r="1"/><circle cx="18" cy="20" r="1"/><path d="M2 3h3l2.4 12.4a2 2 0 0 0 2 1.6h8.5a2 2 0 0 0 2-1.6L22 7H6"/></svg></button>
+        </div>
+      </article>
+      <article class="card" data-name="$500">
+        <img class="thumb" src="https://i.ibb.co/LzdBYkmv/500.png" alt="Steam card $500">
+        <div class="info">
+          <button class="add-btn" aria-label="Add to cart"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="10" cy="20" r="1"/><circle cx="18" cy="20" r="1"/><path d="M2 3h3l2.4 12.4a2 2 0 0 0 2 1.6h8.5a2 2 0 0 0 2-1.6L22 7H6"/></svg></button>
+        </div>
+      </article>
+    </section>
+
+    <aside id="cartPanel" class="cart-panel" aria-hidden="true">
+      <div class="cart-items" id="cartItems"></div>
+      <button id="checkout" class="checkout">Get insights</button>
+    </aside>
+  </main>
+
+  <script>
+    // Simple canvas confetti implementation (no external libs)
+    (function(){
+      const canvas = document.getElementById('confetti');
+      const ctx = canvas.getContext('2d');
+      let W, H; const DPR = Math.max(1, Math.min(2, window.devicePixelRatio || 1));
+      function resize(){
+        W = canvas.width = Math.floor(innerWidth * DPR);
+        H = canvas.height = Math.floor(innerHeight * DPR);
+        canvas.style.width = innerWidth + 'px';
+        canvas.style.height = innerHeight + 'px';
+      }
+      window.addEventListener('resize', resize); resize();
+
+      const COLORS = ['#66C0F4','#C7D5E0','#2A475E','#A1DFFF','#4FA9E6','#7FA01A','#5C7E10'];
+      let particles = [], running = false;
+
+      function spawnBurst(x, y, count=180){
+        for(let i=0;i<count;i++){
+          const angle = Math.random() * Math.PI * 2;
+          const speed = 6 + Math.random() * 8;
+          particles.push({
+            x: x*DPR, y: y*DPR,
+            vx: Math.cos(angle) * speed,
+            vy: Math.sin(angle) * speed - 6,
+            size: 6 + Math.random()*6,
+            color: COLORS[(Math.random()*COLORS.length)|0],
+            rot: Math.random()*Math.PI,
+            vr: (Math.random()-.5)*0.2,
+            life: 120 + Math.random()*40
+          });
+        }
+        if(!running){ running = true; requestAnimationFrame(tick); }
+      }
+
+      function tick(){
+        ctx.clearRect(0,0,W,H);
+        for(let i=particles.length-1;i>=0;i--){
+          const p = particles[i];
+          p.vy += 0.25; // gravity
+          p.vx *= 0.995; p.vy *= 0.995; // air
+          p.x += p.vx; p.y += p.vy; p.rot += p.vr; p.life-=1;
+          if(p.y > H + 40 || p.life <= 0){ particles.splice(i,1); continue; }
+          ctx.save();
+          ctx.translate(p.x, p.y); ctx.rotate(p.rot);
+          ctx.fillStyle = p.color;
+          ctx.fillRect(-p.size/2, -p.size/3, p.size, p.size*0.66);
+          ctx.restore();
+        }
+        if(particles.length){ requestAnimationFrame(tick); } else { running = false; }
+      }
+
+      // Store grid + cart
+      const overlay = document.getElementById('overlay');
+      const cartBtn = document.getElementById('cartBtn');
+      const cartCount = document.getElementById('cartCount');
+      const cartPanel = document.getElementById('cartPanel');
+      const itemsWrap = document.getElementById('cartItems');
+
+      const cart = [];
+      function updateCartBadge(){ cartCount.textContent = String(cart.length); }
+      function renderCart(){
+        itemsWrap.innerHTML = '';
+        cart.forEach((it, i)=>{
+          const row = document.createElement('div');
+          row.className = 'cart-row';
+          row.innerHTML = `<img src="${it.src}" alt="${it.name}"><div class="t">${it.name}</div>`;
+          itemsWrap.appendChild(row);
+        });
+      }
+      function toggleCart(open){
+        const willOpen = open ?? !cartPanel.classList.contains('open');
+        cartPanel.classList.toggle('open', willOpen);
+        cartBtn.setAttribute('aria-expanded', String(willOpen));
+        cartPanel.setAttribute('aria-hidden', String(!willOpen));
+        if(willOpen) renderCart();
+      }
+      cartBtn.addEventListener('click', ()=> toggleCart());
+
+      // Fly-to-cart animation
+      function flyToCart(img){
+        const rect = img.getBoundingClientRect();
+        const cartRect = cartBtn.getBoundingClientRect();
+        const clone = img.cloneNode();
+        clone.className = 'fly';
+        clone.style.left = rect.left + 'px';
+        clone.style.top = rect.top + 'px';
+        clone.style.width = rect.width + 'px';
+        document.body.appendChild(clone);
+        const dx = cartRect.left + cartRect.width/2 - (rect.left + rect.width/2);
+        const dy = cartRect.top + cartRect.height/2 - (rect.top + rect.height/2);
+        clone.animate([
+          { transform:'translate(0,0) scale(1)', opacity:1 },
+          { transform:`translate(${dx}px, ${dy}px) scale(.2)`, opacity:.2 }
+        ], { duration:600, easing:'cubic-bezier(.2,.7,.2,1)' }).onfinish = ()=> clone.remove();
+      }
+
+      // Add handlers to all cards
+      document.querySelectorAll('.card').forEach(card=>{
+        const btn = card.querySelector('.add-btn');
+        const img = card.querySelector('.thumb');
+        btn.addEventListener('click', ()=>{
+          flyToCart(img);
+          cart.push({ name: card.dataset.name + ' Gift Card', src: img.src });
+          updateCartBadge();
+        });
+      });
+
+      // Checkout button triggers confetti + check
+      document.getElementById('checkout').addEventListener('click', ()=>{
+        // burst at button and center
+        const r = cartBtn.getBoundingClientRect();
+        spawnBurst(r.left + r.width/2, r.top + r.height/2, 180);
+        setTimeout(()=> spawnBurst(innerWidth/2, innerHeight/2 - 40, 160), 250);
+        overlay.classList.add('active');
+        overlay.setAttribute('aria-hidden','false');
+        setTimeout(()=>{
+          overlay.classList.remove('active');
+          overlay.setAttribute('aria-hidden','true');
+          toggleCart(false);
+        }, 1400);
+      });
+    })();
+  </script>
+</body>
+</html>
